@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeveloperDNA AI</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+  body { font-family: 'Segoe UI', system-ui, sans-serif; }
+  .gradient-text {
+    background: linear-gradient(135deg, #6366f1, #22d3ee);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .glass {
+    background: rgba(255,255,255,0.65);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.4);
+  }
+  .spinner {
+    border: 3px solid #e5e7eb; border-top: 3px solid #6366f1; border-radius: 50%;
+    width: 22px; height: 22px; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-cyan-50 text-gray-800">
+
+<div class="max-w-3xl mx-auto px-6 py-14">
+
+  <header class="text-center mb-10">
+    <div class="text-xs tracking-widest uppercase text-indigo-500 font-semibold mb-2">DeveloperDNA AI</div>
+    <h1 class="text-4xl font-bold gradient-text mb-2">Understand a developer beyond their resume.</h1>
+    <p class="text-gray-500">Paste public GitHub, LeetCode, and Kaggle profile links to generate a real, evidence-based skill report.</p>
+  </header>
+
+  <form id="analyze-form" class="glass rounded-2xl shadow-xl p-8 space-y-5">
+    <div>
+      <label class="block text-sm font-medium mb-1">GitHub profile URL <span class="text-red-500">*</span></label>
+      <input required name="github_url" type="url" placeholder="https://github.com/username"
+        class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:ring-2 focus:ring-indigo-400 focus:outline-none">
+    </div>
+    <div>
+      <label class="block text-sm font-medium mb-1">LeetCode profile URL <span class="text-gray-400">(optional)</span></label>
+      <input name="leetcode_url" type="url" placeholder="https://leetcode.com/u/username"
+        class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:ring-2 focus:ring-indigo-400 focus:outline-none">
+    </div>
+    <div>
+      <label class="block text-sm font-medium mb-1">Kaggle profile URL <span class="text-gray-400">(optional, token-supported)</span></label>
+      <input name="kaggle_url" type="url" placeholder="https://www.kaggle.com/username"
+        class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:ring-2 focus:ring-indigo-400 focus:outline-none">
+    </div>
+
+    <button type="submit" id="submit-btn"
+      class="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg transition">
+      <span id="btn-label">Generate Report</span>
+    </button>
+  </form>
+
+  <div id="status" class="mt-6 text-center text-sm text-gray-500 hidden"></div>
+  <div id="error" class="mt-6 text-center text-sm text-red-600 hidden"></div>
+
+  <div id="result" class="mt-10 hidden">
+    <div class="glass rounded-2xl shadow-xl p-6 flex items-center justify-between flex-wrap gap-4">
+      <div>
+        <div class="font-semibold text-lg">Report ready</div>
+        <div class="text-sm text-gray-500">Rendered below. You can also download it as a PDF.</div>
+      </div>
+      <div class="flex gap-3">
+        <a id="pdf-link" href="#" target="_blank"
+          class="bg-gray-900 hover:bg-black text-white text-sm font-medium px-4 py-2 rounded-lg">Download PDF</a>
+        <a id="html-link" href="#" target="_blank"
+          class="bg-white border border-gray-300 text-sm font-medium px-4 py-2 rounded-lg hover:bg-gray-50">Open Full Page</a>
+      </div>
+    </div>
+    <iframe id="report-frame" class="w-full mt-6 rounded-2xl border border-gray-200 shadow-lg bg-white" style="height: 1400px;"></iframe>
+  </div>
+
+  <footer class="text-center text-xs text-gray-400 mt-16">
+    Uses public data only. AI analysis powered by Groq. Not a substitute for a full interview.
+  </footer>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
