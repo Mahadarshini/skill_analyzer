@@ -59,6 +59,13 @@
   }
   .repo-card .name { font-weight: 700; font-size: 14px; }
   .repo-card .meta { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0 16px; }
+  .metric {
+    background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px;
+  }
+  .metric .num { font-size: 18px; font-weight: 700; color: #4338ca; }
+  .metric .text { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; }
+  .note { color: #6b7280; font-size: 12px; margin-top: 8px; }
   .footer { margin-top: 40px; font-size: 11px; color: #9ca3af; text-align: center; }
   .warning-box {
     background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 10px;
@@ -102,6 +109,10 @@
     <div class="label">LeetCode Solved</div>
   </div>
   <div class="score-card">
+    <div class="value">{{ (summary.kaggle.dataset_count + summary.kaggle.kernel_count) if summary.kaggle else 0 }}</div>
+    <div class="label">Kaggle Assets</div>
+  </div>
+  <div class="score-card">
     <div class="value">{{ ai.interview_readiness.level }}</div>
     <div class="label">Interview Readiness</div>
   </div>
@@ -110,6 +121,37 @@
 <section>
   <h2>Executive Summary</h2>
   <div class="exec-summary">{{ ai.executive_summary }}</div>
+</section>
+
+<section>
+  <h2>Platform Evidence Snapshot</h2>
+  <table>
+    <tr><th>Platform</th><th>Profile</th><th>Primary Evidence</th><th>Signal</th></tr>
+    {% if summary.github %}
+    <tr>
+      <td>GitHub</td>
+      <td>@{{ summary.github.username }}</td>
+      <td>{{ summary.github.original_repos }} original repos, {{ summary.github.total_stars }} stars, {{ summary.github.total_forks }} forks</td>
+      <td>{{ summary.github.language_breakdown.keys()|list|join(", ") if summary.github.language_breakdown else "No language data" }}</td>
+    </tr>
+    {% endif %}
+    {% if summary.leetcode %}
+    <tr>
+      <td>LeetCode</td>
+      <td>@{{ summary.leetcode.username }}</td>
+      <td>{{ summary.leetcode.total_solved }} solved problems{% if summary.leetcode.ranking %}, rank {{ summary.leetcode.ranking }}{% endif %}</td>
+      <td>{{ summary.leetcode.topic_strength.strong[:4]|map(attribute="topic")|join(", ") if summary.leetcode.topic_strength.strong else "Limited topic evidence" }}</td>
+    </tr>
+    {% endif %}
+    {% if summary.kaggle %}
+    <tr>
+      <td>Kaggle</td>
+      <td>@{{ summary.kaggle.username }}</td>
+      <td>{{ summary.kaggle.dataset_count }} datasets, {{ summary.kaggle.kernel_count }} notebooks, {{ summary.kaggle.competition_count }} competitions</td>
+      <td>{{ summary.kaggle.tier or "Public profile metrics" }}</td>
+    </tr>
+    {% endif %}
+  </table>
 </section>
 
 <section>
@@ -186,6 +228,90 @@
     {% endfor %}
   </table>
 </section>
+
+{% if summary.github %}
+<section>
+  <h2>GitHub Detailed View</h2>
+  <div class="metric-grid">
+    <div class="metric"><div class="num">{{ summary.github.total_repos_fetched }}</div><div class="text">Repos fetched</div></div>
+    <div class="metric"><div class="num">{{ summary.github.original_repos }}</div><div class="text">Original repos</div></div>
+    <div class="metric"><div class="num">{{ summary.github.total_stars }}</div><div class="text">Stars</div></div>
+    <div class="metric"><div class="num">{{ summary.github.total_forks }}</div><div class="text">Forks</div></div>
+  </div>
+  <table>
+    <tr><th>Evidence Type</th><th>Details</th></tr>
+    <tr><td>Languages</td><td>{{ summary.github.language_breakdown.keys()|list|join(", ") if summary.github.language_breakdown else "No language data available" }}</td></tr>
+    <tr><td>Frameworks and tools</td><td>{{ summary.github.frameworks_and_tools.keys()|list|join(", ") if summary.github.frameworks_and_tools else "No strong framework/tool signals detected" }}</td></tr>
+    <tr><td>Years active</td><td>{{ summary.github.years_active|join(", ") if summary.github.years_active else "Unknown" }}</td></tr>
+    <tr><td>Repo maturity</td><td>{{ summary.github.repo_maturity_distribution }}</td></tr>
+  </table>
+</section>
+{% endif %}
+
+{% if summary.leetcode %}
+<section>
+  <h2>LeetCode Detailed View</h2>
+  <div class="metric-grid">
+    <div class="metric"><div class="num">{{ summary.leetcode.total_solved }}</div><div class="text">Total solved</div></div>
+    <div class="metric"><div class="num">{{ summary.leetcode.problems_solved.get("Easy", 0) }}</div><div class="text">Easy</div></div>
+    <div class="metric"><div class="num">{{ summary.leetcode.problems_solved.get("Medium", 0) }}</div><div class="text">Medium</div></div>
+    <div class="metric"><div class="num">{{ summary.leetcode.problems_solved.get("Hard", 0) }}</div><div class="text">Hard</div></div>
+  </div>
+  <table>
+    <tr><th>Area</th><th>Topics</th></tr>
+    <tr><td>Strong topics</td><td>{{ summary.leetcode.topic_strength.strong[:8]|map(attribute="topic")|join(", ") if summary.leetcode.topic_strength.strong else "No strong topics detected yet" }}</td></tr>
+    <tr><td>Weak topics</td><td>{{ summary.leetcode.topic_strength.weak[:8]|map(attribute="topic")|join(", ") if summary.leetcode.topic_strength.weak else "No weak topics detected from available data" }}</td></tr>
+    <tr><td>Missing topics</td><td>{{ summary.leetcode.topic_strength.missing[:10]|join(", ") if summary.leetcode.topic_strength.missing else "Broad coverage detected" }}</td></tr>
+  </table>
+</section>
+{% endif %}
+
+{% if summary.kaggle %}
+<section>
+  <h2>Kaggle Detailed View</h2>
+  <div class="metric-grid">
+    <div class="metric"><div class="num">{{ summary.kaggle.dataset_count }}</div><div class="text">Datasets</div></div>
+    <div class="metric"><div class="num">{{ summary.kaggle.kernel_count }}</div><div class="text">Notebooks</div></div>
+    <div class="metric"><div class="num">{{ summary.kaggle.competition_count }}</div><div class="text">Competitions</div></div>
+    <div class="metric"><div class="num">{{ summary.kaggle.followers if summary.kaggle.followers is not none else 0 }}</div><div class="text">Followers</div></div>
+  </div>
+  <table>
+    <tr><th>Metric</th><th>Value</th></tr>
+    <tr><td>Display name</td><td>{{ summary.kaggle.display_name or "Unavailable" }}</td></tr>
+    <tr><td>Tier / rank signal</td><td>{{ summary.kaggle.tier or "Unavailable" }}</td></tr>
+    <tr><td>Country</td><td>{{ summary.kaggle.country or "Unavailable" }}</td></tr>
+    <tr><td>Following</td><td>{{ summary.kaggle.following if summary.kaggle.following is not none else "Unavailable" }}</td></tr>
+    <tr><td>Joined</td><td>{{ summary.kaggle.join_date or "Unavailable" }}</td></tr>
+    <tr><td>Medals</td><td>Gold {{ summary.kaggle.medal_totals.Gold }}, Silver {{ summary.kaggle.medal_totals.Silver }}, Bronze {{ summary.kaggle.medal_totals.Bronze }}</td></tr>
+    <tr><td>Detected ML domains</td><td>{{ summary.kaggle.detected_ml_domains|join(", ") if summary.kaggle.detected_ml_domains else "Not enough dataset/notebook text to infer domains" }}</td></tr>
+    <tr><td>Bio</td><td>{{ summary.kaggle.bio or "Unavailable" }}</td></tr>
+  </table>
+  {% if summary.kaggle.top_datasets %}
+  <table style="margin-top:14px;">
+    <tr><th>Top Dataset</th><th>Votes</th><th>Tags</th></tr>
+    {% for dataset in summary.kaggle.top_datasets %}
+    <tr>
+      <td>{{ dataset.title or dataset.name or "Untitled dataset" }}</td>
+      <td>{{ dataset.vote_count or dataset.total_votes or 0 }}</td>
+      <td>{{ dataset.tags|join(", ") if dataset.tags else "No tags" }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% if summary.kaggle.top_kernels %}
+  <table style="margin-top:14px;">
+    <tr><th>Top Notebook</th><th>Votes</th></tr>
+    {% for kernel in summary.kaggle.top_kernels %}
+    <tr>
+      <td>{{ kernel.title or kernel.name or "Untitled notebook" }}</td>
+      <td>{{ kernel.total_votes or kernel.vote_count or 0 }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% if summary.kaggle.note %}<div class="note">{{ summary.kaggle.note }}</div>{% endif %}
+</section>
+{% endif %}
 
 {% if summary.github and summary.github.top_repo_highlights %}
 <section>

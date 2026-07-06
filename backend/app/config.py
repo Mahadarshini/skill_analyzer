@@ -27,11 +27,13 @@ MAX_REPOS_DEEP_ANALYZED = int(os.getenv("MAX_REPOS_DEEP_ANALYZED", "8"))
 # --- LeetCode (unofficial public GraphQL endpoint) ---
 LEETCODE_GRAPHQL = "https://leetcode.com/graphql"
 
-# --- Kaggle (official API using token auth) ---
-KAGGLE_BASE = "https://www.kaggle.com"
-KAGGLE_API = "https://www.kaggle.com/api/v1"
+# --- Kaggle (official API, authenticated with your own token) ---
+# Get yours at https://www.kaggle.com/settings -> API -> Create New Token
+# (downloads a kaggle.json with {"username": "...", "key": "..."})
 KAGGLE_USERNAME = os.getenv("KAGGLE_USERNAME", "")
 KAGGLE_KEY = os.getenv("KAGGLE_KEY", "")
+KAGGLE_API_BASE = "https://www.kaggle.com/api/v1"
+KAGGLE_BASE = "https://www.kaggle.com"
 
 # --- Networking ---
 REQUEST_TIMEOUT = float(os.getenv("REQUEST_TIMEOUT", "20"))

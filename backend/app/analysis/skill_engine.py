@@ -124,8 +124,32 @@ def _leetcode_topic_strength(tag_counts: dict) -> Dict[str, List[dict]]:
 def _ml_domains_from_kaggle(kaggle_data: dict) -> List[str]:
     if not kaggle_data or not kaggle_data.get("available"):
         return []
-    text = " ".join(kaggle_data.get("raw_profile_fields", [])).lower()
+    text_parts = []
+    for d in kaggle_data.get("datasets", []):
+        text_parts.append(d.get("title") or "")
+        text_parts.extend(d.get("tags") or [])
+    for k in kaggle_data.get("kernels", []):
+        text_parts.append(k.get("title") or "")
+    text = " ".join(text_parts).lower()
     return [domain for domain, kws in taxonomy.ML_DOMAIN_KEYWORDS.items() if any(k in text for k in kws)]
+
+
+def _kaggle_medal_totals(medal_groups: List[dict]) -> Dict[str, int]:
+    totals = {"Gold": 0, "Silver": 0, "Bronze": 0}
+    for group in medal_groups or []:
+        totals["Gold"] += group.get("gold", 0) or 0
+        totals["Silver"] += group.get("silver", 0) or 0
+        totals["Bronze"] += group.get("bronze", 0) or 0
+    return totals
+
+
+def _metric_int(value: Any) -> int:
+    return value if isinstance(value, int) else 0
+
+
+def _repo_maturity_distribution(highlights: List[dict]) -> Dict[str, int]:
+    counts: Counter = Counter(h["maturity_estimate"] for h in highlights)
+    return dict(counts)
 
 
 def build_profile_summary(
@@ -140,6 +164,7 @@ def build_profile_summary(
     if github_data:
         repos = github_data.get("repos", [])
         non_forks = [r for r in repos if not r.get("fork")]
+        highlights = _repo_highlights(repos)
         summary["github"] = {
             "username": github_data["username"],
             "profile": github_data["profile"],
@@ -150,7 +175,8 @@ def build_profile_summary(
             "total_forks": sum(r.get("forks_count", 0) for r in repos),
             "language_breakdown": _language_breakdown(repos),
             "frameworks_and_tools": _detect_frameworks(repos),
-            "top_repo_highlights": _repo_highlights(repos),
+            "top_repo_highlights": highlights,
+            "repo_maturity_distribution": _repo_maturity_distribution(highlights),
             "years_active": _github_years_active(repos, github_data["profile"].get("created_at")),
         }
     else:
@@ -175,10 +201,29 @@ def build_profile_summary(
 
     # ---- Kaggle ----
     if kaggle_data and kaggle_data.get("available"):
+        for w in kaggle_data.get("warnings", []):
+            warnings.append(f"Kaggle: {w}")
         summary["kaggle"] = {
             "username": kaggle_data["username"],
-            "performance_tier": kaggle_data.get("performance_tier"),
+            "display_name": kaggle_data.get("display_name"),
+            "bio": kaggle_data.get("bio"),
+            "country": kaggle_data.get("country"),
+            "tier": kaggle_data.get("tier") or kaggle_data.get("performance_tier"),
             "followers": kaggle_data.get("followers"),
+            "following": kaggle_data.get("following"),
+            "join_date": kaggle_data.get("join_date"),
+            "dataset_count": _metric_int(kaggle_data.get("dataset_count")),
+            "kernel_count": _metric_int(kaggle_data.get("kernel_count")),
+            "competition_count": _metric_int(kaggle_data.get("competition_count")),
+            "discussion_count": _metric_int(kaggle_data.get("discussion_count")),
+            "medal_totals": _kaggle_medal_totals(kaggle_data.get("medal_groups", [])),
+            "medal_groups": kaggle_data.get("medal_groups", []),
+            "top_datasets": sorted(
+                kaggle_data.get("datasets", []), key=lambda d: d.get("vote_count", 0), reverse=True
+            )[:5],
+            "top_kernels": sorted(
+                kaggle_data.get("kernels", []), key=lambda k: k.get("total_votes", k.get("vote_count", 0)), reverse=True
+            )[:5],
             "detected_ml_domains": _ml_domains_from_kaggle(kaggle_data),
             "note": kaggle_data.get("note"),
         }
