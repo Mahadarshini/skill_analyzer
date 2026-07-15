@@ -1,11 +1,10 @@
 """
 Renders the report template with the aggregated summary + AI analysis,
-and writes both an .html and a .pdf version to disk under REPORTS_DIR.
+and writes both an .html and a .pdf version to disk.
 
-PDF generation uses WeasyPrint, a pure-Python HTML/CSS -> PDF renderer.
-Since our charts are pre-rendered PNGs (see charts.py) embedded as data
-URIs, WeasyPrint needs no JS execution and no network access to produce
-a PDF that looks identical to the HTML version.
+When a ``report_id`` matches a student slug, the PDF is also saved to
+the student cache directory so it can be served without hitting the
+legacy reports folder.
 """
 import datetime as dt
 from pathlib import Path
@@ -63,10 +62,16 @@ def build_report(report_id: str, summary: Dict[str, Any], ai: Dict[str, Any]) ->
     template = _env.get_template("report.html.jinja")
     html_string = template.render(**context)
 
+    # Save to legacy reports dir
     html_path = config.REPORTS_DIR / f"{report_id}.html"
     pdf_path = config.REPORTS_DIR / f"{report_id}.pdf"
 
     html_path.write_text(html_string, encoding="utf-8")
     HTML(string=html_string, base_url=str(config.REPORTS_DIR)).write_pdf(str(pdf_path))
+
+    # Also save to student cache dir if this looks like a student ID
+    cache_pdf = config.CACHE_DIR / report_id / "report.pdf"
+    cache_pdf.parent.mkdir(parents=True, exist_ok=True)
+    HTML(string=html_string, base_url=str(config.REPORTS_DIR)).write_pdf(str(cache_pdf))
 
     return {"html_path": str(html_path), "pdf_path": str(pdf_path)}

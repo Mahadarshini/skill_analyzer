@@ -3,84 +3,239 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DeveloperDNA AI</title>
+<title>DeveloperDNA AI — Student Analytics Dashboard</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<style>
-  body { font-family: 'Segoe UI', system-ui, sans-serif; }
-  .gradient-text {
-    background: linear-gradient(135deg, #6366f1, #22d3ee);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css?v=2.1">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+      colors: {
+        brand: { 50:'#eef2ff', 100:'#e0e7ff', 200:'#c7d2fe', 500:'#6366f1', 600:'#4f46e5', 700:'#4338ca' },
+        accent: { 400:'#22d3ee', 500:'#06b6d4' },
+      }
+    }
   }
-  .glass {
-    background: rgba(255,255,255,0.65);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,0.4);
-  }
-  .spinner {
-    border: 3px solid #e5e7eb; border-top: 3px solid #6366f1; border-radius: 50%;
-    width: 22px; height: 22px; animation: spin 0.8s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-</style>
+}
+</script>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-cyan-50 text-gray-800">
+<body class="bg-gray-50 text-gray-800 font-sans antialiased">
 
-<div class="max-w-3xl mx-auto px-6 py-14">
-
-  <header class="text-center mb-10">
-    <div class="text-xs tracking-widest uppercase text-indigo-500 font-semibold mb-2">DeveloperDNA AI</div>
-    <h1 class="text-4xl font-bold gradient-text mb-2">Understand a developer beyond their resume.</h1>
-    <p class="text-gray-500">Paste public GitHub, LeetCode, and Kaggle profile links to generate a real, evidence-based skill report.</p>
-  </header>
-
-  <form id="analyze-form" class="glass rounded-2xl shadow-xl p-8 space-y-5">
-    <div>
-      <label class="block text-sm font-medium mb-1">GitHub profile URL <span class="text-red-500">*</span></label>
-      <input required name="github_url" type="url" placeholder="https://github.com/username"
-        class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:ring-2 focus:ring-indigo-400 focus:outline-none">
-    </div>
-    <div>
-      <label class="block text-sm font-medium mb-1">LeetCode profile URL <span class="text-gray-400">(optional)</span></label>
-      <input name="leetcode_url" type="url" placeholder="https://leetcode.com/u/username"
-        class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:ring-2 focus:ring-indigo-400 focus:outline-none">
-    </div>
-    <div>
-      <label class="block text-sm font-medium mb-1">Kaggle profile URL <span class="text-gray-400">(optional, public fallback supported)</span></label>
-      <input name="kaggle_url" type="url" placeholder="https://www.kaggle.com/username"
-        class="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:ring-2 focus:ring-indigo-400 focus:outline-none">
-    </div>
-
-    <button type="submit" id="submit-btn"
-      class="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg transition">
-      <span id="btn-label">Generate Report</span>
-    </button>
-  </form>
-
-  <div id="status" class="mt-6 text-center text-sm text-gray-500 hidden"></div>
-  <div id="error" class="mt-6 text-center text-sm text-red-600 hidden"></div>
-
-  <div id="result" class="mt-10 hidden">
-    <div class="glass rounded-2xl shadow-xl p-6 flex items-center justify-between flex-wrap gap-4">
-      <div>
-        <div class="font-semibold text-lg">Report ready</div>
-        <div class="text-sm text-gray-500">Rendered below. You can also download it as a PDF.</div>
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- SIDEBAR                                                                -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<aside id="sidebar" class="sidebar">
+  <div class="sidebar-header">
+    <div class="flex items-center gap-2 mb-1">
+      <div class="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+        </svg>
       </div>
-      <div class="flex gap-3">
-        <a id="pdf-link" href="#" target="_blank"
-          class="bg-gray-900 hover:bg-black text-white text-sm font-medium px-4 py-2 rounded-lg">Download PDF</a>
-        <a id="html-link" href="#" target="_blank"
-          class="bg-white border border-gray-300 text-sm font-medium px-4 py-2 rounded-lg hover:bg-gray-50">Open Full Page</a>
-      </div>
+      <span class="text-base font-bold text-gray-900">DeveloperDNA</span>
     </div>
-    <iframe id="report-frame" class="w-full mt-6 rounded-2xl border border-gray-200 shadow-lg bg-white" style="height: 1400px;"></iframe>
+    <div class="text-xs text-gray-400 font-medium tracking-wide uppercase">Student Analytics</div>
   </div>
 
-  <footer class="text-center text-xs text-gray-400 mt-16">
-    Uses public data only. AI analysis powered by Groq. Not a substitute for a full interview.
-  </footer>
-</div>
+  <div class="px-3 mb-3">
+    <div class="relative">
+      <svg class="absolute left-2.5 top-2.5 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+      </svg>
+      <input id="search" type="text" placeholder="Search students..."
+        class="w-full pl-8 pr-3 py-2 text-sm rounded-lg bg-gray-100 border-0 focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+    </div>
+  </div>
 
-<script src="/static/app.js"></script>
+  <div id="student-list" class="student-list flex-1 overflow-y-auto px-2 space-y-0.5">
+    <div class="text-center text-gray-400 text-sm py-8">Loading students...</div>
+  </div>
+
+  <div class="sidebar-footer">
+    <button id="btn-analyze-all" class="w-full py-2 text-sm font-medium rounded-lg bg-brand-500 text-white hover:bg-brand-600 transition">
+      Analyze All
+    </button>
+    <div class="text-[10px] text-gray-400 text-center mt-2">v2.0 &middot; Token-Optimized</div>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- MOBILE SIDEBAR TOGGLE                                                  -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<button id="sidebar-toggle" class="md:hidden fixed top-3 left-3 z-50 p-2 bg-white rounded-lg shadow-md border border-gray-200">
+  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+  </svg>
+</button>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- MAIN CONTENT                                                           -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<main id="main-content" class="main-content">
+
+  <!-- Empty state -->
+  <div id="empty-state" class="empty-state">
+    <div class="w-20 h-20 rounded-2xl bg-brand-100 flex items-center justify-center mb-6">
+      <svg class="w-10 h-10 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+      </svg>
+    </div>
+    <h2 class="text-xl font-bold text-gray-800 mb-2">Select a Student</h2>
+    <p class="text-gray-500 text-sm max-w-sm">Choose a student from the sidebar to view their comprehensive analytics report.</p>
+  </div>
+
+  <!-- Loading state -->
+  <div id="loading-state" class="hidden">
+    <div class="flex flex-col items-center justify-center py-20">
+      <div class="loading-spinner mb-4"></div>
+      <div class="text-gray-500 text-sm" id="loading-text">Generating analysis report...</div>
+    </div>
+  </div>
+
+  <!-- Dashboard content -->
+  <div id="dashboard" class="hidden p-4 md:p-6 space-y-5">
+
+    <!-- Top bar: student name + actions -->
+    <div class="flex items-start justify-between flex-wrap gap-3">
+      <div class="flex items-center gap-4">
+        <div id="avatar" class="w-14 h-14 rounded-xl bg-brand-500 text-white flex items-center justify-center text-xl font-bold shadow-md"></div>
+        <div>
+          <h1 id="student-name" class="text-2xl font-bold text-gray-900"></h1>
+          <div class="flex items-center gap-3 mt-1">
+            <span id="readiness-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold"></span>
+            <span id="last-updated" class="text-xs text-gray-400"></span>
+          </div>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <a id="btn-pdf" href="#" target="_blank" class="btn-secondary text-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          PDF
+        </a>
+        <button id="btn-regenerate" class="btn-secondary text-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Regenerate
+        </button>
+      </div>
+    </div>
+
+    <!-- Score cards row -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3" id="score-cards"></div>
+
+    <!-- Executive Summary -->
+    <div class="card">
+      <div class="card-header">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        Executive Summary
+      </div>
+      <p id="exec-summary" class="text-gray-600 text-sm leading-relaxed"></p>
+    </div>
+
+    <!-- Skill Radar + Scores -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div class="card lg:col-span-1">
+        <div class="card-header">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          Skill Scores
+        </div>
+        <div id="skill-bars" class="space-y-2.5"></div>
+      </div>
+      <div class="card lg:col-span-2">
+        <div class="card-header">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+          GitHub Analytics
+        </div>
+        <div id="github-stats" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4"></div>
+        <div id="github-details" class="space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- LeetCode + Kaggle -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="card">
+        <div class="card-header">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          LeetCode Analytics
+        </div>
+        <div id="leetcode-stats" class="grid grid-cols-2 gap-3 mb-4"></div>
+        <div id="leetcode-details" class="space-y-3"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+          Kaggle Analytics
+        </div>
+        <div id="kaggle-stats" class="grid grid-cols-2 gap-3 mb-4"></div>
+        <div id="kaggle-details" class="text-sm text-gray-500 italic">No Kaggle data available</div>
+      </div>
+    </div>
+
+    <!-- Strengths + Weaknesses -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="card">
+        <div class="card-header text-green-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Strengths
+        </div>
+        <ul id="strengths-list" class="space-y-2"></ul>
+      </div>
+      <div class="card">
+        <div class="card-header text-red-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+          Weaknesses
+        </div>
+        <ul id="weaknesses-list" class="space-y-2"></ul>
+      </div>
+    </div>
+
+    <!-- Career Fit -->
+    <div class="card">
+      <div class="card-header">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+        Career Fit Prediction
+      </div>
+      <div id="career-fit" class="space-y-3"></div>
+    </div>
+
+    <!-- Learning Roadmap -->
+    <div class="card">
+      <div class="card-header">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+        Learning Roadmap
+      </div>
+      <div id="roadmap" class="space-y-2"></div>
+    </div>
+
+    <!-- Recruiter Summary -->
+    <div class="card bg-gradient-to-br from-brand-50 to-white border-brand-200">
+      <div class="card-header text-brand-700">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        Recruiter Summary
+      </div>
+      <p id="recruiter-summary" class="text-sm text-gray-600 leading-relaxed"></p>
+    </div>
+
+    <!-- Notable Repositories -->
+    <div class="card">
+      <div class="card-header">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+        Notable Repositories
+      </div>
+      <div id="repos" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center text-xs text-gray-400 py-4">
+      Generated by DeveloperDNA AI using public profile data and Groq for analysis.
+      Not a substitute for a full technical interview.
+    </div>
+  </div>
+</main>
+
+<script src="/static/app.js?v=2.1"></script>
 </body>
 </html>

@@ -10,6 +10,15 @@ DATA_DIR = BASE_DIR / "data"
 REPORTS_DIR = DATA_DIR / "reports"
 REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
+# --- Cache ---
+CACHE_DIR = DATA_DIR / "cache"
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
+CACHE_TTL = int(os.getenv("CACHE_TTL", "86400"))  # 24 hours
+
+# --- Student roster ---
+STUDENTS_FILE = DATA_DIR / "students.xlsx"
+PREGENERATE_ON_STARTUP = os.getenv("PREGENERATE_ON_STARTUP", "true").lower() in ("true", "1", "yes")
+
 # --- AI provider (Groq) ---
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 # Good default: fast + strong reasoning. Other options: "llama-3.1-8b-instant" (cheaper/faster),

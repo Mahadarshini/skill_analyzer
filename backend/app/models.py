@@ -12,7 +12,7 @@ class AnalyzeRequest(BaseModel):
     @field_validator("github_url")
     @classmethod
     def _validate_github(cls, v: str) -> str:
-        url_utils.parse_github(v)  # raises InvalidProfileURL -> 422 via handler
+        url_utils.parse_github(v)
         return v
 
     @field_validator("leetcode_url")
@@ -35,3 +35,26 @@ class AnalyzeResponse(BaseModel):
     warnings: List[str]
     summary: Dict[str, Any]
     ai: Dict[str, Any]
+
+
+class Student(BaseModel):
+    id: str
+    name: str
+    github: Optional[str] = None
+    leetcode: Optional[str] = None
+    kaggle: Optional[str] = None
+    hackerrank: Optional[str] = None
+    codechef: Optional[str] = None
+    geeksforgeeks: Optional[str] = None
+    report_ready: bool = False
+    last_updated: Optional[str] = None
+    overall_score: Optional[int] = None
+
+
+class StudentReportResponse(BaseModel):
+    student: Student
+    summary: Dict[str, Any]
+    ai: Dict[str, Any]
+    warnings: List[str] = []
+    html_url: Optional[str] = None
+    pdf_url: Optional[str] = None

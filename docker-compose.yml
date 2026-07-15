@@ -9,7 +9,10 @@ services:
       - .env
     volumes:
       - reports_data:/app/data/reports
+      - cache_data:/app/data/cache
+      - ./backend/data/students.xlsx:/app/data/students.xlsx:ro
     restart: unless-stopped
 
 volumes:
   reports_data:
+  cache_data:
