@@ -132,6 +132,28 @@ def _compress_evidence(summary: Dict[str, Any]) -> Dict[str, Any]:
             "ml_domains": kg.get("detected_ml_domains", []),
         }
 
+    hr = summary.get("hackerrank")
+    if hr:
+        compressed["hackerrank"] = {
+            "total_solved": hr.get("total_solved", 0),
+            "badges_count": len(hr.get("badges", [])),
+            "languages": hr.get("languages", [])[:5],
+            "ranking": hr.get("ranking"),
+            "domains": list(hr.get("solved_by_domain", {}).keys())[:8],
+        }
+
+    gfg = summary.get("geeksforgeeks")
+    if gfg:
+        diff = gfg.get("difficulty", {})
+        compressed["geeksforgeeks"] = {
+            "total_solved": gfg.get("problems_solved", 0),
+            "coding_score": gfg.get("coding_score", 0),
+            "institute_rank": gfg.get("institute_rank"),
+            "streak": gfg.get("streak", 0),
+            "languages": gfg.get("languages", [])[:5],
+            "difficulty": f"E{diff.get('Easy',0)} M{diff.get('Medium',0)} H{diff.get('Hard',0)}",
+        }
+
     return compressed
 
 

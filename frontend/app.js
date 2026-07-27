@@ -72,7 +72,7 @@ function renderSidebar(list) {
     const score = s.overall_score;
     const scoreColor = score >= 70 ? '#10b981' : score >= 50 ? '#f59e0b' : '#ef4444';
     const scoreRing = score !== null ? `background: conic-gradient(${scoreColor} ${score * 3.6}deg, #f3f4f6 ${score * 3.6}deg);` : '';
-    const platforms = [s.github ? 'GH' : null, s.leetcode ? 'LC' : null, s.kaggle ? 'KG' : null].filter(Boolean).join(' ');
+    const platforms = [s.github ? 'GH' : null, s.leetcode ? 'LC' : null, s.kaggle ? 'KG' : null, s.hackerrank ? 'HR' : null, s.geeksforgeeks ? 'GFG' : null].filter(Boolean).join(' ');
 
     return `
       <div class="student-item ${s.id === currentId ? 'active' : ''}" data-id="${s.id}" onclick="selectStudent('${s.id}')">
@@ -135,6 +135,8 @@ function renderDashboard(data) {
   const gh = summary.github;
   const lc = summary.leetcode;
   const kg = summary.kaggle;
+  const hr = summary.hackerrank;
+  const gfg = summary.geeksforgeeks;
 
   // Header
   const initials = student.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
@@ -175,8 +177,10 @@ function renderDashboard(data) {
     { value: ai.overall_engineering_score?.value ?? '--', label: 'Overall Score', color: '#6366f1' },
     { value: gh ? gh.original_repos : 0, label: 'Original Repos', color: '#22d3ee' },
     { value: lc ? lc.total_solved : 0, label: 'LC Solved', color: '#10b981' },
-    { value: kg ? (kg.dataset_count + kg.kernel_count) : 0, label: 'Kaggle Assets', color: '#f59e0b' },
-    { value: readinessLevel.split(' ')[0], label: 'Readiness', color: '#8b5cf6' },
+    { value: hr ? hr.total_solved : 0, label: 'HR Solved', color: '#f472b6' },
+    { value: gfg ? gfg.problems_solved : 0, label: 'GFG Solved', color: '#f59e0b' },
+    { value: kg ? (kg.dataset_count + kg.kernel_count) : 0, label: 'Kaggle Assets', color: '#8b5cf6' },
+    { value: readinessLevel.split(' ')[0], label: 'Readiness', color: '#ef4444' },
   ];
   $('#score-cards').innerHTML = scoreData.map(s => `
     <div class="stat-card">
@@ -284,6 +288,61 @@ function renderDashboard(data) {
   } else {
     $('#kaggle-stats').innerHTML = '';
     $('#kaggle-details').innerHTML = '<div class="text-sm text-gray-400 italic">No Kaggle data available</div>';
+  }
+
+  // HackerRank stats
+  if (hr) {
+    $('#hackerrank-stats').innerHTML = [
+      { v: hr.total_solved, l: 'Total Solved', c: '#f472b6' },
+      { v: hr.badges?.length || 0, l: 'Badges', c: '#6366f1' },
+      { v: hr.ranking ? `#${hr.ranking.toLocaleString()}` : '--', l: 'Ranking', c: '#10b981' },
+      { v: hr.streak || 0, l: 'Day Streak', c: '#f59e0b' },
+    ].map(s => `<div class="stat-card"><div class="stat-value" style="color:${s.c}">${s.v}</div><div class="stat-label">${s.l}</div></div>`).join('');
+
+    let hrDetails = '';
+    if (hr.languages?.length) {
+      hrDetails += `<div><span class="text-xs font-medium text-gray-500 uppercase">Languages:</span><div class="flex flex-wrap gap-1 mt-1">${hr.languages.slice(0, 6).map(l => `<span class="tag tag-purple">${esc(l)}</span>`).join('')}</div></div>`;
+    }
+    if (hr.badges?.length) {
+      hrDetails += `<div><span class="text-xs font-medium text-gray-500 uppercase">Badges:</span><div class="flex flex-wrap gap-1 mt-1">${hr.badges.slice(0, 8).map(b => `<span class="tag tag-blue">${esc(b)}</span>`).join('')}</div></div>`;
+    }
+    const domains = hr.solved_by_domain || {};
+    if (Object.keys(domains).length) {
+      hrDetails += `<div><span class="text-xs font-medium text-gray-500 uppercase">Domains:</span><div class="flex flex-wrap gap-1 mt-1">${Object.entries(domains).slice(0, 6).map(([k, v]) => `<span class="tag tag-amber">${esc(k)}: ${v}</span>`).join('')}</div></div>`;
+    }
+    if (!hrDetails) hrDetails = '<div class="text-sm text-gray-400">Limited HackerRank data</div>';
+    $('#hackerrank-details').innerHTML = hrDetails;
+  } else {
+    $('#hackerrank-stats').innerHTML = '';
+    $('#hackerrank-details').innerHTML = '<div class="text-sm text-gray-400 italic">No HackerRank data available</div>';
+  }
+
+  // GeeksForGeeks stats
+  if (gfg) {
+    $('#gfg-stats').innerHTML = [
+      { v: gfg.problems_solved, l: 'Problems Solved', c: '#f59e0b' },
+      { v: gfg.coding_score, l: 'Coding Score', c: '#10b981' },
+      { v: gfg.institute_rank ? `#${gfg.institute_rank.toLocaleString()}` : '--', l: 'Institute Rank', c: '#6366f1' },
+      { v: gfg.streak || 0, l: 'Day Streak', c: '#f472b6' },
+    ].map(s => `<div class="stat-card"><div class="stat-value" style="color:${s.c}">${s.v}</div><div class="stat-label">${s.l}</div></div>`).join('');
+
+    let gfgDetails = '';
+    if (gfg.languages?.length) {
+      gfgDetails += `<div><span class="text-xs font-medium text-gray-500 uppercase">Languages:</span><div class="flex flex-wrap gap-1 mt-1">${gfg.languages.slice(0, 6).map(l => `<span class="tag tag-purple">${esc(l)}</span>`).join('')}</div></div>`;
+    }
+    const diff = gfg.difficulty || {};
+    const diffEntries = Object.entries(diff).filter(([, v]) => v > 0);
+    if (diffEntries.length) {
+      gfgDetails += `<div><span class="text-xs font-medium text-gray-500 uppercase">Difficulty:</span><div class="flex flex-wrap gap-1 mt-1">${diffEntries.map(([k, v]) => `<span class="tag tag-${k === 'Hard' ? 'red' : k === 'Medium' ? 'amber' : 'green'}">${esc(k)}: ${v}</span>`).join('')}</div></div>`;
+    }
+    if (gfg.badges?.length) {
+      gfgDetails += `<div><span class="text-xs font-medium text-gray-500 uppercase">Badges:</span><div class="flex flex-wrap gap-1 mt-1">${gfg.badges.slice(0, 8).map(b => `<span class="tag tag-blue">${esc(b)}</span>`).join('')}</div></div>`;
+    }
+    if (!gfgDetails) gfgDetails = '<div class="text-sm text-gray-400">Limited GFG data</div>';
+    $('#gfg-details').innerHTML = gfgDetails;
+  } else {
+    $('#gfg-stats').innerHTML = '';
+    $('#gfg-details').innerHTML = '<div class="text-sm text-gray-400 italic">No GeeksForGeeks data available</div>';
   }
 
   // Strengths

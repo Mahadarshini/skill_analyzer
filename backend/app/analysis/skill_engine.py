@@ -156,6 +156,8 @@ def build_profile_summary(
     github_data: Optional[dict],
     leetcode_data: Optional[dict],
     kaggle_data: Optional[dict],
+    hackerrank_data: Optional[dict] = None,
+    geeksforgeeks_data: Optional[dict] = None,
 ) -> Dict[str, Any]:
     warnings: List[str] = []
     summary: Dict[str, Any] = {"warnings": warnings}
@@ -231,5 +233,41 @@ def build_profile_summary(
         reason = (kaggle_data or {}).get("reason", "Not provided")
         warnings.append(f"Kaggle data unavailable: {reason}")
         summary["kaggle"] = None
+
+    # ---- HackerRank ----
+    if hackerrank_data and hackerrank_data.get("available"):
+        summary["hackerrank"] = {
+            "username": hackerrank_data["username"],
+            "problems_solved": hackerrank_data.get("problems_solved", 0),
+            "total_solved": hackerrank_data.get("total_solved", 0),
+            "badges": hackerrank_data.get("badges", []),
+            "languages": hackerrank_data.get("languages", []),
+            "ranking": hackerrank_data.get("ranking"),
+            "streak": hackerrank_data.get("streak", 0),
+            "solved_by_domain": hackerrank_data.get("solved_by_domain", {}),
+        }
+    else:
+        reason = (hackerrank_data or {}).get("reason", "Not provided")
+        warnings.append(f"HackerRank data unavailable: {reason}")
+        summary["hackerrank"] = None
+
+    # ---- GeeksForGeeks ----
+    if geeksforgeeks_data and geeksforgeeks_data.get("available"):
+        summary["geeksforgeeks"] = {
+            "username": geeksforgeeks_data["username"],
+            "problems_solved": geeksforgeeks_data.get("problems_solved", 0),
+            "coding_score": geeksforgeeks_data.get("coding_score", 0),
+            "institute_rank": geeksforgeeks_data.get("institute_rank"),
+            "streak": geeksforgeeks_data.get("streak", 0),
+            "max_streak": geeksforgeeks_data.get("max_streak", 0),
+            "languages": geeksforgeeks_data.get("languages", []),
+            "difficulty": geeksforgeeks_data.get("difficulty", {}),
+            "badges": geeksforgeeks_data.get("badges", []),
+            "certificates": geeksforgeeks_data.get("certificates", []),
+        }
+    else:
+        reason = (geeksforgeeks_data or {}).get("reason", "Not provided")
+        warnings.append(f"GeeksForGeeks data unavailable: {reason}")
+        summary["geeksforgeeks"] = None
 
     return summary

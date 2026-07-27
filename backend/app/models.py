@@ -8,6 +8,8 @@ class AnalyzeRequest(BaseModel):
     github_url: str
     leetcode_url: Optional[str] = None
     kaggle_url: Optional[str] = None
+    hackerrank_url: Optional[str] = None
+    geeksforgeeks_url: Optional[str] = None
 
     @field_validator("github_url")
     @classmethod
@@ -25,6 +27,18 @@ class AnalyzeRequest(BaseModel):
     @classmethod
     def _validate_kaggle(cls, v: Optional[str]) -> Optional[str]:
         url_utils.parse_optional(v, url_utils.parse_kaggle)
+        return v
+
+    @field_validator("hackerrank_url")
+    @classmethod
+    def _validate_hackerrank(cls, v: Optional[str]) -> Optional[str]:
+        url_utils.parse_optional(v, url_utils.parse_hackerrank)
+        return v
+
+    @field_validator("geeksforgeeks_url")
+    @classmethod
+    def _validate_geeksforgeeks(cls, v: Optional[str]) -> Optional[str]:
+        url_utils.parse_optional(v, url_utils.parse_geeksforgeeks)
         return v
 
 

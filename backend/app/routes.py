@@ -19,6 +19,8 @@ from .students import (
 from .fetchers.github_fetcher import fetch_github_profile, GitHubFetchError
 from .fetchers.leetcode_fetcher import fetch_leetcode_profile
 from .fetchers.kaggle_fetcher import fetch_kaggle_profile
+from .fetchers.hackerrank_fetcher import fetch_hackerrank_profile
+from .fetchers.geeksforgeeks_fetcher import fetch_geeksforgeeks_profile
 from .analysis.skill_engine import build_profile_summary
 from .analysis.ai_client import generate_analysis, AIAnalysisError
 from .reports.report_builder import build_report
@@ -27,6 +29,17 @@ log = logging.getLogger(__name__)
 
 router = APIRouter()
 limiter = Limiter(key_func=get_remote_address)
+
+
+def _cache_is_missing_requested_platforms(student_data: dict, cached_summary: Optional[dict]) -> bool:
+    """Force regeneration when the student has a platform URL that is absent from cache."""
+    if not cached_summary:
+        return True
+
+    if student_data.get("geeksforgeeks") and not cached_summary.get("geeksforgeeks"):
+        return True
+
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -66,7 +79,7 @@ async def get_student_report(student_id: str):
     cached_summary = cache.get(student_id, "summary")
     cached_ai = cache.get(student_id, "ai")
 
-    if cached_summary and cached_ai:
+    if cached_summary and cached_ai and not _cache_is_missing_requested_platforms(student_data, cached_summary):
         warnings = cached_summary.get("warnings", [])
         html_url = f"/api/students/{student_id}/html"
         pdf_url = f"/api/students/{student_id}/pdf"
@@ -129,6 +142,8 @@ async def _generate_student_report(student_data: dict) -> StudentReportResponse:
     github_url = student_data.get("github", "")
     leetcode_url = student_data.get("leetcode")
     kaggle_url = student_data.get("kaggle")
+    hackerrank_url = student_data.get("hackerrank")
+    geeksforgeeks_url = student_data.get("geeksforgeeks")
 
     # Normalize: if value doesn't look like a URL, construct one
     if github_url and not github_url.startswith("http"):
@@ -137,6 +152,10 @@ async def _generate_student_report(student_data: dict) -> StudentReportResponse:
         leetcode_url = f"https://leetcode.com/{leetcode_url}/"
     if kaggle_url and not kaggle_url.startswith("http"):
         kaggle_url = f"https://www.kaggle.com/{kaggle_url}"
+    if hackerrank_url and not hackerrank_url.startswith("http"):
+        hackerrank_url = f"https://www.hackerrank.com/{hackerrank_url}"
+    if geeksforgeeks_url and not geeksforgeeks_url.startswith("http"):
+        geeksforgeeks_url = f"https://www.geeksforgeeks.org/user/{geeksforgeeks_url}/"
 
     # Fetch GitHub (required)
     gh_username = _extract_username(github_url, "github")
@@ -166,8 +185,31 @@ async def _generate_student_report(student_data: dict) -> StudentReportResponse:
         else:
             warnings.append(f"Kaggle data unavailable for {kg_username}")
 
+    # Fetch HackerRank (optional)
+    hackerrank_data = None
+    if hackerrank_url:
+        hr_username = _extract_username(hackerrank_url, "hackerrank")
+        hackerrank_data = await fetch_hackerrank_profile(hr_username)
+        if hackerrank_data and hackerrank_data.get("available"):
+            cache.put(student_id, "hackerrank", hackerrank_data)
+        else:
+            warnings.append(f"HackerRank data unavailable for {hr_username}")
+
+    # Fetch GeeksForGeeks (optional)
+    geeksforgeeks_data = None
+    if geeksforgeeks_url:
+        gfg_username = _extract_username(geeksforgeeks_url, "geeksforgeeks")
+        geeksforgeeks_data = await fetch_geeksforgeeks_profile(gfg_username)
+        if geeksforgeeks_data and geeksforgeeks_data.get("available"):
+            cache.put(student_id, "geeksforgeeks", geeksforgeeks_data)
+        else:
+            warnings.append(f"GeeksForGeeks data unavailable for {gfg_username}")
+
     # Deterministic aggregation
-    summary = build_profile_summary(github_data, leetcode_data, kaggle_data)
+    summary = build_profile_summary(
+        github_data, leetcode_data, kaggle_data,
+        hackerrank_data, geeksforgeeks_data,
+    )
     cache.put(student_id, "summary", summary)
 
     # AI reasoning
@@ -216,6 +258,8 @@ async def analyze(request: Request, payload: AnalyzeRequest):
     gh_profile = url_utils.parse_github(payload.github_url)
     lc_profile = url_utils.parse_optional(payload.leetcode_url, url_utils.parse_leetcode)
     kg_profile = url_utils.parse_optional(payload.kaggle_url, url_utils.parse_kaggle)
+    hr_profile = url_utils.parse_optional(payload.hackerrank_url, url_utils.parse_hackerrank)
+    gfg_profile = url_utils.parse_optional(payload.geeksforgeeks_url, url_utils.parse_geeksforgeeks)
 
     try:
         github_data = await fetch_github_profile(gh_profile.username)
@@ -224,8 +268,13 @@ async def analyze(request: Request, payload: AnalyzeRequest):
 
     leetcode_data = await fetch_leetcode_profile(lc_profile.username) if lc_profile else None
     kaggle_data = await fetch_kaggle_profile(kg_profile.username) if kg_profile else None
+    hackerrank_data = await fetch_hackerrank_profile(hr_profile.username) if hr_profile else None
+    geeksforgeeks_data = await fetch_geeksforgeeks_profile(gfg_profile.username) if gfg_profile else None
 
-    summary = build_profile_summary(github_data, leetcode_data, kaggle_data)
+    summary = build_profile_summary(
+        github_data, leetcode_data, kaggle_data,
+        hackerrank_data, geeksforgeeks_data,
+    )
 
     try:
         ai_result = generate_analysis(summary)

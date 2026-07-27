@@ -86,4 +86,4 @@ def test_build_profile_summary_handles_missing_optional_sources():
 def test_build_profile_summary_handles_all_missing():
     summary = build_profile_summary(None, None, None)
     assert summary["github"] is None
-    assert len(summary["warnings"]) == 3
+    assert len(summary["warnings"]) == 5

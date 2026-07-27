@@ -20,6 +20,8 @@ ALLOWED_HOSTS = {
     "github": {"github.com", "www.github.com"},
     "leetcode": {"leetcode.com", "www.leetcode.com"},
     "kaggle": {"kaggle.com", "www.kaggle.com"},
+    "hackerrank": {"hackerrank.com", "www.hackerrank.com"},
+    "geeksforgeeks": {"geeksforgeeks.org", "www.geeksforgeeks.org"},
 }
 
 _USERNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-_]{0,38})$")
@@ -48,8 +50,14 @@ def _extract_username(url: str, platform: str) -> str:
     # leetcode profile urls look like /u/<username>/ or just /<username>/
     if platform == "leetcode" and parts[0] == "u" and len(parts) > 1:
         username = parts[1]
+    # hackerrank/geeksforgeeks profile urls look like /profile/<username> or /user/<username>
+    elif platform in ("hackerrank", "geeksforgeeks") and parts[0] in ("profile", "user") and len(parts) > 1:
+        username = parts[1]
     else:
         username = parts[0]
+
+    # Strip query parameters from username
+    username = username.split("?")[0]
 
     username = username.strip()
     if not _USERNAME_RE.match(username):
@@ -68,6 +76,14 @@ def parse_leetcode(url: str) -> ParsedProfile:
 
 def parse_kaggle(url: str) -> ParsedProfile:
     return ParsedProfile("kaggle", _extract_username(url, "kaggle"), url)
+
+
+def parse_hackerrank(url: str) -> ParsedProfile:
+    return ParsedProfile("hackerrank", _extract_username(url, "hackerrank"), url)
+
+
+def parse_geeksforgeeks(url: str) -> ParsedProfile:
+    return ParsedProfile("geeksforgeeks", _extract_username(url, "geeksforgeeks"), url)
 
 
 def parse_optional(url: Optional[str], parser) -> Optional[ParsedProfile]:

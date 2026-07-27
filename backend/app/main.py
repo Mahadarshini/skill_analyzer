@@ -76,6 +76,7 @@ async def _pregenerate_reports(students: list) -> None:
     from .fetchers.github_fetcher import fetch_github_profile, GitHubFetchError
     from .fetchers.leetcode_fetcher import fetch_leetcode_profile
     from .fetchers.kaggle_fetcher import fetch_kaggle_profile
+    from .fetchers.geeksforgeeks_fetcher import fetch_geeksforgeeks_profile
     from .analysis.skill_engine import build_profile_summary
     from .analysis.ai_client import generate_analysis
     from .reports.report_builder import build_report
@@ -102,14 +103,18 @@ async def _pregenerate_reports(students: list) -> None:
             kaggle_url = s.get("kaggle")
             if kaggle_url and not kaggle_url.startswith("http"):
                 kaggle_url = f"https://www.kaggle.com/{kaggle_url}"
+            geeksforgeeks_url = s.get("geeksforgeeks")
+            if geeksforgeeks_url and not geeksforgeeks_url.startswith("http"):
+                geeksforgeeks_url = f"https://www.geeksforgeeks.org/user/{geeksforgeeks_url}/"
 
             # Fetch
             gh_data = await fetch_github_profile(_extract_username(github_url, "github"))
             lc_data = await fetch_leetcode_profile(_extract_username(leetcode_url, "leetcode")) if leetcode_url else None
             kg_data = await fetch_kaggle_profile(_extract_username(kaggle_url, "kaggle")) if kaggle_url else None
+            gfg_data = await fetch_geeksforgeeks_profile(_extract_username(geeksforgeeks_url, "geeksforgeeks")) if geeksforgeeks_url else None
 
             # Aggregate
-            summary = build_profile_summary(gh_data, lc_data, kg_data)
+            summary = build_profile_summary(gh_data, lc_data, kg_data, None, gfg_data)
             cache.put(sid, "summary", summary)
 
             # AI
